@@ -18,12 +18,12 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "seed": "ts-node -r tsconfig-paths/register src/database/seeds/seed.ts",
+    "seed": "ts-node -r tsconfig-paths/register src/database/seeds/run-seed.ts",
     "typeorm": "typeorm-ts-node-commonjs -d src/database/data-source.ts",
     "migration:generate": "yarn typeorm migration:generate",
     "migration:run": "yarn typeorm migration:run",
     "migration:revert": "yarn typeorm migration:revert",
-    "seed:prod": "node dist/database/seeds/seed.js"
+    "seed:prod": "node dist/database/seeds/run-seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
