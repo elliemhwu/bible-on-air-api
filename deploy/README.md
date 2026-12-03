@@ -77,3 +77,23 @@ docker run --rm -v bible-on-air_uploads:/data -v "$PWD":/backup alpine tar czf /
 
 - `web` 的 `/api`、`/uploads` 轉發目標在 build 時決定（預設 `http://api:3001`，對應 compose 的服務名稱）。若改了服務名稱，build 時要帶 `--build-arg API_INTERNAL_URL=...`。
 - API 的 Swagger 文件不對外開放；需要時可暫時把 `api` 的 `3001` 連接埠開出來，看 `/api/docs`。
+
+## HTTPS 與免費 demo 主機（Oracle Cloud Always Free）
+
+`docker-compose.https.yml` 在最前面加一個 Caddy，自動申請 Let's Encrypt 憑證，對外開 80、443。沒有自己的網域時，可以用 [sslip.io](https://sslip.io)：IP `140.238.1.2` 的主機名稱就是 `140-238-1-2.sslip.io`。
+
+1. 在 Oracle Cloud 建一台 Ubuntu VM（Ampere A1，2 OCPU / 12 GB 以內是免費的），貼上 SSH 公鑰。
+2. 在 VM 所在子網路的 Security List 新增 Ingress 規則：TCP 80、443，來源 `0.0.0.0/0`。
+3. SSH 進去執行 `setup-ubuntu.sh`（安裝 Docker、打開主機防火牆的 80/443、加 swap、clone 兩個 repo）：
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/elliemhwu/bible-on-air-api/main/deploy/setup-ubuntu.sh | bash
+   ```
+
+4. 重新登入後：
+
+   ```bash
+   cd ~/boa/bible-on-air-api/deploy
+   cp .env.example .env    # 填 DB_PASSWORD、JWT_SECRET、ADMIN_*，SITE_HOST 與 WEB_BASE_URL 用 sslip.io 的名稱
+   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+   ```
