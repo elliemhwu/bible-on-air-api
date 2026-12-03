@@ -1,0 +1,31 @@
+# Settings for a very small server (about 1 GB of RAM or less, e.g. Oracle's
+# always-free VM.Standard.E2.1.Micro). Add it after the other compose files:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml \
+#     -f docker-compose.small.yml up -d --no-build
+#
+# Such a server cannot build the images itself; build them elsewhere and load
+# them (see "只交付映像檔" in README.md). Give the server a few GB of swap.
+
+services:
+  db:
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - effective_cache_size=96MB
+
+  api:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+
+  web:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
