@@ -37,6 +37,8 @@ jobs:
         run: yarn build
       - name: Unit tests
         run: yarn test
+      - name: E2E tests (own database, boa_e2e)
+        run: yarn test:e2e
       - name: Migrations apply to an empty database
         run: yarn migration:run
       - name: No schema changes without a migration

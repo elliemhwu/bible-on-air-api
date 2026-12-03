@@ -1,28 +1,11 @@
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { UPLOAD_DIR } from './uploads/upload-storage';
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // Uploaded images live on local disk (a Docker volume in production)
-  app.useStaticAssets(UPLOAD_DIR, { prefix: '/uploads' });
-
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-
-  app.setGlobalPrefix('api');
-  app.enableVersioning({
-    type: VersioningType.URI,
-    defaultVersion: '1',
-  });
+  const app = configureApp(await NestFactory.create<NestExpressApplication>(AppModule));
 
   const config = new DocumentBuilder()
     .setTitle('Bible On Air API')

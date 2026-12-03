@@ -26,4 +26,4 @@ USER node
 EXPOSE 3001
 VOLUME ["/app/uploads"]
 # The seed runs pending migrations, then creates base data (idempotent)
-CMD ["sh", "-c", "node dist/database/seeds/seed.js && exec node dist/main.js"]
+CMD ["sh", "-c", "node dist/database/seeds/run-seed.js && exec node dist/main.js"]

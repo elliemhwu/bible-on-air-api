@@ -321,6 +321,8 @@ yarn build
 
 # 執行測試（CI：.github/workflows/ci.yml 也會在空資料庫跑完所有 migration，並檢查 entity 變更是否都有 migration）
 yarn test
+# E2E（test/*.e2e-spec.ts）：supertest 打整個 app，連真的 Postgres，但用自己的資料庫 boa_e2e（每個檔案開始時清空重建、跑 migration 和 seed）；
+# 聖經經文用假的 provider，不連網。本機：DB_PORT=5544 DB_PASSWORD=boa-dev yarn test:e2e
 yarn test:e2e
 
 # Migration（啟動時也會自動執行）

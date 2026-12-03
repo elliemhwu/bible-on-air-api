@@ -7,13 +7,14 @@ import {
   PublicationType,
 } from "../../publications/publication.entity";
 import { Publisher } from "../../publishers/publisher.entity";
+import { DataSource } from "typeorm";
 import { User, UserRole } from "../../users/user.entity";
-import dataSource from "../data-source";
 
-async function seed() {
-  await dataSource.initialize();
-  console.log("Connected to database");
-
+/**
+ * Publisher, publication, article templates and the first administrator
+ * (ADMIN_EMAIL / ADMIN_PASSWORD). Safe to run again: existing rows are kept.
+ */
+export async function seedDatabase(dataSource: DataSource) {
   const publisherRepo = dataSource.getRepository(Publisher);
   const publicationRepo = dataSource.getRepository(Publication);
   const userRepo = dataSource.getRepository(User);
@@ -183,11 +184,4 @@ async function seed() {
     );
   }
 
-  await dataSource.destroy();
-  console.log("Done");
 }
-
-seed().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
