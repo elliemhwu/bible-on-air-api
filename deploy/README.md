@@ -5,29 +5,38 @@
 | 容器  | 映像檔                    | 說明                                                         |
 | ----- | ------------------------- | ------------------------------------------------------------ |
 | `db`  | `postgres:17-alpine`      | 資料庫，資料存在 volume `db-data`                            |
-| `api` | `bible-on-air-api`        | NestJS API；上傳的圖片存在 volume `uploads`                  |
-| `web` | `bible-on-air-web`        | Next.js 網站；`/api/*` 與 `/uploads/*` 由它轉給 `api` 容器 |
+| `api` | `ghcr.io/elliemhwu/bible-on-air-api` | NestJS API；上傳的圖片存在 volume `uploads`                  |
+| `web` | `ghcr.io/elliemhwu/bible-on-air-web` | Next.js 網站；`/api/*` 與 `/uploads/*` 由它轉給 `api` 容器 |
 
 因為所有請求都經過 `web`，網站（以及 App 的 webview）只需要一個對外網址。HTTPS 請在前面加反向代理（Nginx、Caddy、Cloudflare Tunnel 等）處理。
+
+## 版本流程
+
+```
+功能 branch → PR → 合進 main → GitHub Actions（.github/workflows/image.yml）build 映像檔，推到 ghcr.io
+                                                  ↓
+                           伺服器：deploy/update.sh（備份 → pull → 重啟）
+```
+
+- `main` 永遠是可以上線的版本；每次合進 `main`，兩個 repo 都會自動推出 `:latest` 與 `:sha-xxxxxxx` 映像檔。
+- 要固定版本時，兩個 repo 打同一個 tag（例如 `v0.3.0`），伺服器 `.env` 的 `TAG` 改成 `v0.3.0`。
+- 映像檔目前只 build x86（`linux/amd64`）。
 
 ## 需求
 
 - Docker 與 Docker Compose v2
-- `bible-on-air-api` 與 `bible-on-air-web` 兩個 repo 放在同一層資料夾
-
-```
-some-folder/
-├── bible-on-air-api/   ← 本 repo（deploy/ 在這裡）
-└── bible-on-air-web/
-```
+- 伺服器上只需要 `deploy/` 這個資料夾（compose 檔、`.env`、`update.sh`），映像檔從 ghcr.io 下載
 
 ## 第一次啟動
 
 ```bash
-cd bible-on-air-api/deploy
-cp .env.example .env      # 填入 DB_PASSWORD、JWT_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
-docker compose up -d --build
+cd deploy
+cp .env.example .env      # 填入 DB_PASSWORD、JWT_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD；需要 HTTPS 時設 COMPOSE_FILE 與 SITE_HOST
+docker compose pull
+docker compose up -d
 ```
+
+`.env` 的 `COMPOSE_FILE` 決定用哪些 compose 檔，多個用冒號隔開，例如 `docker-compose.yml:docker-compose.https.yml`。
 
 啟動時 `api` 會自動：
 
@@ -37,28 +46,25 @@ docker compose up -d --build
 
 種子資料不建立任何測試帳號，只有上面這一個管理者；其他同工從「同工」頁邀請。
 
-打開 `http://<主機>:8080`（`WEB_PORT`），用管理者帳號登入 `/login`，再到 `/studio/sync`「從舊網站同步」把舊 Google Site 的內容匯入。
+打開網站（沒有 HTTPS 時是 `http://<主機>:8080`），用管理者帳號登入 `/login`，再到 `/studio/sync`「從舊網站同步」把舊 Google Site 的內容匯入。
 
 ## 更新版本
 
 ```bash
-git -C ../ pull && git -C ../../bible-on-air-web pull
-docker compose up -d --build
+cd deploy && ./update.sh
 ```
 
-Migration 會在 `api` 啟動時自動執行。
+`update.sh` 會先把資料庫備份到 `deploy/backups/`（保留最新 10 份），再 `docker compose pull`、`up -d`。Migration 會在 `api` 啟動時自動執行。
 
-## 只交付映像檔（不在伺服器上 build）
+出問題要退回上一版：把 `.env` 的 `TAG` 改成上一個版本（例如 `sha-1a2b3c4`），再執行一次 `./update.sh`。
+
+## 自己 build（不經過 ghcr.io）
+
+兩個 repo 放在同一層資料夾（`some-folder/bible-on-air-api`、`some-folder/bible-on-air-web`）時：
 
 ```bash
-docker compose build
-docker save bible-on-air-api:latest bible-on-air-web:latest | gzip > boa-images.tar.gz
-# 在伺服器上
-docker load < boa-images.tar.gz
-docker compose up -d --no-build
+docker compose up -d --build
 ```
-
-伺服器上只需要 `docker-compose.yml` 與 `.env`。
 
 ## 備份
 
@@ -95,5 +101,8 @@ docker run --rm -v bible-on-air_uploads:/data -v "$PWD":/backup alpine tar czf /
    ```bash
    cd ~/boa/bible-on-air-api/deploy
    cp .env.example .env    # 填 DB_PASSWORD、JWT_SECRET、ADMIN_*，SITE_HOST 與 WEB_BASE_URL 用 sslip.io 的名稱
-   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+   # .env 加上 COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+   docker compose pull && docker compose up -d
    ```
+
+目前的 demo 主機是 Oracle 的 `VM.Standard.E2.1.Micro`（x86、約 500 MB 記憶體、Oracle Linux 9）：Docker 用官方的 static binaries 安裝（`dnf` 在這麼小的機器上會卡住），`.env` 的 `COMPOSE_FILE` 另外加上 `docker-compose.small.yml`。

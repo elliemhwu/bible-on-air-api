@@ -25,7 +25,7 @@ services:
       retries: 20
 
   api:
-    image: bible-on-air-api:${TAG:-latest}
+    image: ghcr.io/elliemhwu/bible-on-air-api:${TAG:-latest}
     build: ..
     restart: unless-stopped
     depends_on:
@@ -54,7 +54,7 @@ services:
       - uploads:/app/uploads
 
   web:
-    image: bible-on-air-web:${TAG:-latest}
+    image: ghcr.io/elliemhwu/bible-on-air-web:${TAG:-latest}
     build: ../../bible-on-air-web
     restart: unless-stopped
     depends_on:
