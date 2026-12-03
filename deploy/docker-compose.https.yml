@@ -1,0 +1,27 @@
+# HTTPS in front of the stack with Caddy (automatic Let's Encrypt certificates).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+#
+# Set SITE_HOST in .env to the public host name, e.g. 140-238-1-2.sslip.io
+# (sslip.io turns any IP into a host name, so a demo needs no domain of its own).
+# Ports 80 and 443 must be open on the server.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:
