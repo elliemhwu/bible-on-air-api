@@ -22,5 +22,5 @@ echo "→ Restarting"
 docker compose up -d --no-build
 
 docker image prune -f >/dev/null
-docker compose ps --format '{{.Service}}\t{{.Status}}'
-echo "Done. Images: $(docker compose images --format '{{.Repository}}:{{.Tag}}' api web 2>/dev/null | tr '\n' ' ')"
+docker compose ps --format '{{.Service}}\t{{.Image}}\t{{.Status}}'
+echo "Done."
